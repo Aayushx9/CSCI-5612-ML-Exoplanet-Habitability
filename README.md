@@ -1,82 +1,121 @@
 # Exoplanet Discovery & Habitability
 
-A semester-long data science project built module by module: gathering, cleaning, exploring, modeling, and communicating results using the public record of confirmed exoplanets. The central question: which of the thousands of confirmed exoplanets look most like they could support life, and what measurable properties set those planets apart from the rest?
+Final project for **CSCI 5612 — Machine Learning** at the University of Colorado Boulder. The project gathers, cleans, explores, and models public exoplanet catalog data, then communicates what the available evidence can and cannot say about potential habitability.
 
-**Live site:** https://aayushx9.github.io/CSCI-5612-ML-Exoplanet-Habitability/
+**Research question:** Which of the thousands of confirmed exoplanets look most like they could support life, and what measurable properties set those planets apart from the rest?
 
-## Progress
+- **Published website:** <https://aayushx9.github.io/CSCI-5612-ML-Exoplanet-Habitability/>
+- **GitHub repository:** <https://github.com/Aayushx9/CSCI-5612-ML-Exoplanet-Habitability>
 
-| Tab | Module | Status |
-|---|---|---|
-| Introduction, Data Gathering, Cleaning & Prep, EDA | 1 | Complete |
-| Clustering, PCA | 2 | Complete |
-| Naive Bayes, Decision Trees | 3 | Complete |
-| Regression, AdaBoost | 4 | Complete |
-| GradientBoosting, XGBoost, Conclusions | Later | Not started |
+## Scientific scope
+
+The local NASA `pscomppars` snapshot contains 6,366 confirmed planets. The PHL Habitable Worlds Catalog assesses 5,565 name-matched planets, of which 70 are in its conservative or optimistic samples. The PHL field is a catalog screening label based on orbit-and-size criteria; it does not mean a planet is known to have liquid water or life. Likewise, “not listed” means only that the planet is not included under the catalog’s candidate criteria; it does not certify that the world is uninhabitable.
+
+### Exploratory population analysis
+
+The EDA, clustering, and regression sections describe measured planetary and stellar properties: their distributions, relationships, and broad groupings. Those analyses use physical columns such as orbit, radius, mass, temperature, and stellar measurements to explore the catalog population. Their trends are descriptive; they do not constitute the final classifier or prove that a world is habitable.
+
+### Leakage-controlled classification experiment
+
+The final six-model experiment asks whether less-direct catalog context can predict PHL’s existing yes/no screening label. It uses `discoverymethod`, `disc_year`, `sy_dist` (distance from Earth), `S_METALLICITY`, and `S_AGE`. These describe discovery circumstances and host-star context; they are not the PHL orbit-and-size criteria. The result tests recoverability of a catalog judgment, not whether an unknown planet is physically habitable or supports life.
+
+The following columns are deliberately excluded as predictors because they define or closely proxy the PHL label: `P_HABITABLE`; `P_HABZONE_OPT` and `P_HABZONE_CON`; `P_ESI`, `P_TYPE`, and `P_TYPE_TEMP`; planet orbital period, radius, mass, and equilibrium temperature (`pl_orbper`, `pl_rade`, `pl_bmasse`, `pl_eqt`); stellar temperature, radius, and mass (`st_teff`, `st_rad`, `st_mass`); and derived columns `size_class`, `temp_zone`, and `is_borderline_massive`. Planet name is an identifier. Host name is used only to group systems so planets around one star stay in one partition. The six-model scores therefore differ in design from earlier course experiments that used the excluded physical columns and are not directly comparable.
+
+The six final classifiers share one target definition, preprocessing protocol, train/validation/test observations, and held-out test set. Pairwise host-system overlap between partitions is zero. Only 15 PHL-listed planets appear in the final test partition, so small metric differences are uncertain. The best F1 point estimate is from the decision tree (0.0976), versus 0.0909 for XGBoost, a 0.67 percentage-point margin that is not practically persuasive; the results do not establish a clear winner.
+
+Earlier Naive Bayes, decision-tree, logistic-regression, and AdaBoost pages retain their original course experiments. Those classifier runs used 5,047 complete cases, eight physical predictors, and a random planet-wise 70/30 split (1,515 test planets, 20 PHL-listed). The final experiment uses five less-direct predictors, median imputation, host-system grouping, and a 1,132-planet test set with 15 listed planets. Their scores are not directly comparable; the final XGBoost comparison explains the design difference and why the earlier physical inputs overlap the PHL screening criteria.
 
 ## Project structure
 
-```
-index.html              Introduction (landing page) with the central question
-data_gathering.html     Sources, API details, raw data
-cleaning_prep.html      Before/after cleaning steps
-eda.html                Distributions and relationships
-clustering.html         K-means and hierarchical clustering
-pca.html                Principal component analysis
-naivebayes.html         Multinomial Naive Bayes
-dectrees.html           Decision trees
-regression.html         Linear and logistic regression
-adaboost.html           AdaBoost
-gradientboosting.html   Later module
-xgboost.html            Later module
-conclusions.html        Final, plain-language answer
-about_references.html   Bio, cited sources, code link
-style.css               Shared site styling
-build.py                Regenerates the HTML pages from templates
-assets/                 Images (eda/, m2/, m3/, m4/) and the transit diagram
-data/                   CSV files (raw, cleaned, labeled, train, test, PHL catalog)
-scripts/                Python code for every analysis step
-```
-
-## Data sources
-
-**Primary, via API:** [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/), Table Access Protocol (TAP) service, `pscomppars` table. No API key required. The endpoint and an example request are on the Data Gathering tab.
-
-**Secondary, downloaded:** [PHL Habitable Worlds Catalog](https://phl.upr.edu/hwc/data), maintained by the Planetary Habitability Laboratory at the University of Puerto Rico at Arecibo. It supplies the habitability labels and Earth Similarity Index used from the cleaning step onward.
-
-## Licensing and attribution
-
-NASA Exoplanet Archive data are freely available. Standard acknowledgment: this research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.
-
-PHL Habitable Worlds Catalog content is licensed under [Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported](https://phl.upr.edu/phl-website-content-license). Credit: The Planetary Habitability Laboratory @ UPR Arecibo (phl.upr.edu). `data/hwc_full.csv` is a direct copy of PHL data, and every file derived from it (`exoplanets_clean.csv`, `labeled_sample.csv`, `train_set.csv`, `test_set.csv`) carries the same terms: attribution required, non-commercial use only, share-alike if redistributed. See `data/README.md` for details.
-
-## Running the code
-
-```bash
-pip install pandas numpy requests scikit-learn scipy matplotlib
+```text
+index.html                   Introduction and ten-question Q&A
+data_gathering.html          NASA and PHL source descriptions
+cleaning_prep.html           Cleaning and joined catalog fields
+eda.html                     Population charts and descriptive analysis
+clustering.html, pca.html    Unsupervised analyses
+naivebayes.html              Naive Bayes
+dectrees.html                Decision trees
+regression.html              Mass and label regression analyses
+adaboost.html                Part 4 analysis and comparison caveat
+gradientboosting.html        Gradient Boosting overview, data, code, results
+xgboost.html                 XGBoost, six-model comparison, and results
+conclusions.html             Plain-language project conclusions
+about_references.html        References, credits, and project links
+build.py                     Shared static-page builder and navigation
+module5_content.py           Builder-backed Module 5 and Q&A page content
+style.css                    Shared responsive styling
+favicon.ico                  Browser fallback icon
+data/                        NASA and PHL CSV snapshots and model outputs
+scripts/                     Data collection, analyses, and reproducible models
+assets/                       Existing figures, the SVG favicon, and generated assets/m5 figures
+requirements.txt             Python dependencies
 ```
 
-Each script reads its inputs from the folder it is run in and writes charts to a `charts/` folder there. Run them in this order:
+## Data sources and date context
 
-| Order | Script | Needs | Produces |
-|---|---|---|---|
-| 1 | `scripts/fetch_exoplanet_data.py` | internet connection | `exoplanets_raw.csv` |
-| 2 | `scripts/clean_and_visualize.py` | `exoplanets_raw.csv`, `hwc_full.csv`, `hwc_table_all.csv` (the 70-row shortlist table from the PHL data page) | `exoplanets_clean.csv`, EDA charts |
-| 3 | `scripts/clustering_pca.py` | `exoplanets_clean.csv` | clustering and PCA charts |
-| 4 | `scripts/prep_train_test.py` | `exoplanets_clean.csv` | `labeled_sample.csv`, `train_set.csv`, `test_set.csv` |
-| 5 | `scripts/naive_bayes.py` | `train_set.csv`, `test_set.csv` | Naive Bayes confusion matrices |
-| 6 | `scripts/decision_trees.py` | `train_set.csv`, `test_set.csv` | three trees, confusion matrices, feature importance |
-| 7 | `scripts/regression.py` | `train_set.csv`, `test_set.csv` | linear and logistic regression charts |
-| 8 | `scripts/adaboost.py` | `train_set.csv`, `test_set.csv`, `exoplanets_clean.csv` | AdaBoost tuning curves, confusion matrices, comparisons |
+- **NASA Exoplanet Archive:** the local snapshot was queried from the public TAP service, `pscomppars` table. NASA reports one composite row per confirmed planet and notes that some composite values can combine different sources. The current Archive statistics page was accessed December 4, 2026; it then listed 6,476 confirmed planets, 2,787 attributed to Kepler, and 1,028 to TESS.
+- **Planetary Habitability Laboratory (PHL):** the project includes the Habitable Worlds Catalog CSV downloaded from [phl.upr.edu/hwc/data](https://phl.upr.edu/hwc/data). Its `P_HABITABLE` values are used to define the conservative/optimistic binary label. PHL describes the candidate screen as orbit-and-size criteria.
 
-## Regenerating the site
+See [`data/README.md`](data/README.md) for the files, attribution, and licensing. NASA data are freely available with acknowledgment. PHL content is licensed under [CC BY-NC-SA 3.0](https://phl.upr.edu/phl-website-content-license); derived files and result summaries that depend on PHL labels retain the applicable attribution, non-commercial, and share-alike conditions.
 
-Page content lives in `build.py`, so the navigation stays identical across every tab. Running it rewrites every `.html` file, so any edits made directly to the HTML files will be overwritten.
+## Installation
 
-```bash
-python build.py
+Use Python 3.10 or newer. From the project root:
+
+```powershell
+py -m pip install -r requirements.txt
 ```
 
-## Course context
+The Module 5 experiment was run with scikit-learn 1.5.2 and XGBoost 3.4.1. XGBoost early stopping is configured using the installed classifier API; `early_stopping_rounds` is passed to `XGBClassifier`, and the validation set is passed with `eval_set` to `fit`.
 
-Built for CSCI 5612 (Machine Learning) at the University of Colorado Boulder. Each module adds tabs and analysis, closing with a conclusions section that answers the opening question in plain language.
+## Reproduce Module 5
+
+From the project root, run:
+
+```powershell
+py scripts/module5_models.py
+py build.py
+```
+
+The experiment reads the existing `data/exoplanets_raw.csv` and `data/hwc_full.csv` snapshots. It does not download or replace source data. It writes:
+
+- `data/module5_results.json` — versions, target definition, split counts, validation tuning, confusion matrices, class-level metrics, and feature rankings.
+- `data/module5_six_model_comparison.csv` — the six final test rows.
+- `assets/m5/` — explanatory diagrams, validation curves, confusion matrices, tuning grids, and importance charts.
+
+The validation partition selects hyperparameters and boosting stages; the test partition is scored once after selection. Numeric missing values are imputed using training-partition medians and receive missingness indicators. Discovery method is imputed with the training mode and one-hot encoded. Transformations are fit on training observations, and planets from one host remain in one partition.
+
+To reproduce the earlier scripts, first install the same dependencies. Those scripts expect to run with `data/` as the current directory because they read filenames without a project-root prefix. For example, in PowerShell:
+
+```powershell
+Set-Location data
+py ..\scripts\prep_train_test.py
+py ..\scripts\naive_bayes.py
+py ..\scripts\decision_trees.py
+py ..\scripts\regression.py
+py ..\scripts\adaboost.py
+Set-Location ..
+```
+
+`clean_and_visualize.py` additionally uses `hwc_table_all.csv`; that project file is in `data/`. The retrieval script requires an internet connection and writes a refreshed NASA file to the current directory, so it should only be run when a new data snapshot is intentionally desired.
+
+## Run the static website locally
+
+Build the pages after generating Module 5 results, then serve the workspace root:
+
+```powershell
+py build.py
+py -m http.server 8000
+```
+
+Open <http://localhost:8000/>. The builder creates the shared navigation and writes all site pages from `build.py` and `module5_content.py`; rerunning it regenerates the HTML files. It does not deploy or publish the website.
+
+
+## References and acknowledgments
+
+- NASA Exoplanet Archive. [Planetary Systems Composite Parameters documentation](https://exoplanetarchive.ipac.caltech.edu/docs/API_PS_columns.html) and [Exoplanet and Candidate Statistics](https://exoplanetarchive.ipac.caltech.edu/docs/counts_detail.html). This research has made use of the NASA Exoplanet Archive, operated by Caltech under contract with NASA’s Exoplanet Exploration Program.
+- Planetary Habitability Laboratory @ UPR Arecibo. [Habitable Worlds Catalog](https://phl.upr.edu/hwc), [catalog description](https://phl.upr.edu/hwc/about), and [license](https://phl.upr.edu/phl-website-content-license).
+- Scikit-learn: [GradientBoostingClassifier](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.GradientBoostingClassifier.html), preprocessing, model selection, and metrics documentation.
+- XGBoost: [Python classifier API](https://xgboost.readthedocs.io/en/stable/python/python_api.html#xgboost.XGBClassifier) and [early stopping](https://xgboost.readthedocs.io/en/stable/python/sklearn_estimator.html#early-stopping).
+
+Project visuals and analysis are credited to their source data and scripts. The published site and GitHub repository are linked above.
