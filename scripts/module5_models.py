@@ -1,14 +1,10 @@
 """Reproducible, leakage-aware Module 5 experiments for the exoplanet project.
-
 Run from any working directory with::
-
     py scripts/module5_models.py
-
 Inputs are read relative to the project root. The script writes the shared
 train/validation/test evaluation to data/module5_results.json and the figures
 used by the site to assets/m5/.
 """
-
 from __future__ import annotations
 
 import json
@@ -38,8 +34,7 @@ from sklearn.metrics import (
     mean_squared_error,
     precision_score,
     r2_score,
-    recall_score,
-)
+    recall_score,)
 from sklearn.model_selection import GroupShuffleSplit, StratifiedGroupKFold
 from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import Pipeline
@@ -66,8 +61,7 @@ EXCLUDED_FEATURES = {
     "pl_orbper, pl_rade, pl_bmasse, pl_eqt": "planet properties used in or closely tied to the catalog's orbit-and-size criteria",
     "st_teff, st_rad, st_mass": "stellar properties used to estimate irradiation and habitable-zone boundaries",
     "size_class, temp_zone, is_borderline_massive": "derived columns that encode excluded physical measurements",
-    "pl_name, hostname": "identifiers; hostname is retained only to keep entire planetary systems in one split",
-}
+    "pl_name, hostname": "identifiers; hostname is retained only to keep entire planetary systems in one split",}
 
 BG = "#0b0f1a"
 PANEL = "#131a2b"
@@ -95,8 +89,7 @@ plt.rcParams.update(
         "axes.titlecolor": TEXT,
         "legend.facecolor": PANEL,
         "legend.edgecolor": LINE,
-    }
-)
+    })
 
 
 def json_value(value):
@@ -111,13 +104,11 @@ def json_value(value):
         return bool(value)
     return value
 
-
 def load_labeled_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Join the project NASA snapshot to the PHL labels and star fields."""
     if not RAW_PATH.exists() or not HWC_PATH.exists():
         raise FileNotFoundError(
-            "Required inputs are missing. Expected data/exoplanets_raw.csv and data/hwc_full.csv."
-        )
+            "Required inputs are missing. Expected data/exoplanets_raw.csv and data/hwc_full.csv.")
 
     nasa = pd.read_csv(RAW_PATH)
     hwc = pd.read_csv(
@@ -131,8 +122,7 @@ def load_labeled_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             "P_HABZONE_CON",
             "S_AGE",
             "S_METALLICITY",
-        ],
-    )
+        ],)
     if nasa["pl_name"].duplicated().any() or hwc["P_NAME"].duplicated().any():
         raise ValueError("Planet names must be unique in both source files before merging.")
 
@@ -144,37 +134,28 @@ def load_labeled_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         left_on="pl_name",
         right_on="P_NAME",
         how="inner",
-        validate="one_to_one",
-    )
+        validate="one_to_one",)
     labeled = merged.loc[merged["P_HABITABLE"].notna()].copy()
     labeled["phl_listed"] = (labeled["P_HABITABLE"] > 0).astype(int)
     labeled = labeled.reset_index(drop=True)
     return nasa, hwc, labeled
-
 
 def make_preprocessor() -> ColumnTransformer:
     """Fit imputers, scaling, and one-hot encoding on training rows only."""
     numeric_pipeline = Pipeline(
         [
             ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
-            ("scale", StandardScaler()),
-        ]
-    )
+            ("scale", StandardScaler()),])
     categorical_pipeline = Pipeline(
         [
             ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
-        ]
-    )
+            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),])
     return ColumnTransformer(
         [
             ("numeric", numeric_pipeline, NUMERIC_FEATURES),
-            ("categorical", categorical_pipeline, CATEGORICAL_FEATURES),
-        ],
+            ("categorical", categorical_pipeline, CATEGORICAL_FEATURES),],
         remainder="drop",
-        verbose_feature_names_out=True,
-    )
-
+        verbose_feature_names_out=True,)
 
 def score_probabilities(y_true, probabilities) -> dict:
     predictions = (np.asarray(probabilities) >= 0.5).astype(int)
@@ -183,14 +164,11 @@ def score_probabilities(y_true, probabilities) -> dict:
         "precision": float(precision_score(y_true, predictions, zero_division=0)),
         "recall": float(recall_score(y_true, predictions, zero_division=0)),
         "f1": float(f1_score(y_true, predictions, zero_division=0)),
-        "predictions": predictions,
-    }
-
+        "predictions": predictions,}
 
 def selection_key(scores: dict, simplicity: float = 0.0) -> tuple:
     """All tuning uses validation positive-class F1, with deterministic ties."""
     return (scores["f1"], scores["recall"], scores["accuracy"], -simplicity)
-
 
 def confusion_plot(cm, title, filename):
     cm = np.asarray(cm)
@@ -209,7 +187,6 @@ def confusion_plot(cm, title, filename):
     fig.tight_layout()
     fig.savefig(FIGURE_DIR / filename, dpi=170, bbox_inches="tight")
     plt.close(fig)
-
 
 def make_concept_diagrams():
     """Create explanatory diagrams; these are conceptual, not measured results."""
